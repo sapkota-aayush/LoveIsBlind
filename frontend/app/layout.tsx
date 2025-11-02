@@ -31,7 +31,7 @@ export default function RootLayout({
       >
         <AuthProvider>
           <Navbar />
-          {children}
+          <main>{children}</main>
         </AuthProvider>
       </body>
     </html>

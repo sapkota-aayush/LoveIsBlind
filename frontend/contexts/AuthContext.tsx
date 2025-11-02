@@ -21,6 +21,7 @@ interface RegisterData {
   red_flag: string;
   age?: number;
   bio?: string;
+  badge?: string;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);

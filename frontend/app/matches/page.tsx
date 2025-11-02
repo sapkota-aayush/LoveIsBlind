@@ -101,6 +101,13 @@ export default function MatchesPage() {
                     </div>
                     <div className="flex-1">
                       <h3 className="text-2xl font-bold text-gray-800">{partner.name}</h3>
+                      {partner.badge && (
+                        <div className="mt-1 mb-2">
+                          <span className="bg-gradient-to-r from-pink-500 to-red-500 text-white px-3 py-1 rounded-full text-xs font-bold shadow-md">
+                            🏆 {partner.badge}
+                          </span>
+                        </div>
+                      )}
                       <p className="text-red-600 text-sm font-medium mt-1">🚩 {partner.red_flag}</p>
                       <button className="mt-3 bg-gradient-to-r from-pink-500 to-red-500 text-white px-4 py-2 rounded-lg hover:from-pink-600 hover:to-red-600 font-semibold transition-all">
                         💬 Open Chat →

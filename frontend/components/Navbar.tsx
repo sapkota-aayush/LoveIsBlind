@@ -48,7 +48,10 @@ export default function Navbar() {
     }
   }, [isAuthenticated, user, checkLikes]);
 
-  if (!isAuthenticated) return null;
+  // Hide navbar on landing page or if not authenticated
+  if ((pathname === '/' && !isAuthenticated) || !isAuthenticated) {
+    return null;
+  }
 
   return (
     <nav className="bg-gradient-to-r from-pink-500 to-red-500 text-white p-4 shadow-lg">

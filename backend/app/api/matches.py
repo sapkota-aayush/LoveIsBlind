@@ -61,6 +61,7 @@ async def discover_profiles(
             "red_flag": profile.red_flag,
             "picture": profile.picture,
             "photos": list(profile.photos) if profile.photos else None,
+            "badge": profile.badge,
             "created_at": profile.created_at,
             "liked_you": profile.id in users_who_liked_ids
         }
@@ -84,8 +85,14 @@ async def swipe_profile(
         Swipe.swiped_id == swipe_data.swiped_id
     ).first()
     
+    # If already swiped, return success without error (idempotent operation)
     if existing_swipe:
-        raise HTTPException(status_code=400, detail="Already swiped on this profile")
+        # Check if there's already a match
+        existing_match = db.query(Match).filter(
+            ((Match.user1_id == current_user.id) & (Match.user2_id == swipe_data.swiped_id)) |
+            ((Match.user1_id == swipe_data.swiped_id) & (Match.user2_id == current_user.id))
+        ).first()
+        return {"matched": existing_match is not None, "already_swiped": True}
     
     # Create swipe
     swipe = Swipe(
@@ -104,14 +111,24 @@ async def swipe_profile(
         ).first()
         
         if mutual_swipe:
-            # Create match
-            match = Match(
-                user1_id=min(current_user.id, swipe_data.swiped_id),
-                user2_id=max(current_user.id, swipe_data.swiped_id)
-            )
-            db.add(match)
-            db.commit()
-            return {"matched": True, "match_id": match.id}
+            # Check if match already exists
+            existing_match = db.query(Match).filter(
+                ((Match.user1_id == current_user.id) & (Match.user2_id == swipe_data.swiped_id)) |
+                ((Match.user1_id == swipe_data.swiped_id) & (Match.user2_id == current_user.id))
+            ).first()
+            
+            if not existing_match:
+                # Create match
+                match = Match(
+                    user1_id=min(current_user.id, swipe_data.swiped_id),
+                    user2_id=max(current_user.id, swipe_data.swiped_id)
+                )
+                db.add(match)
+                db.commit()
+                return {"matched": True, "match_id": match.id}
+            else:
+                db.commit()
+                return {"matched": True, "match_id": existing_match.id}
     
     db.commit()
     return {"matched": False}

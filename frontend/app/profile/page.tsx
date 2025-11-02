@@ -49,6 +49,13 @@ export default function ProfilePage() {
               </div>
               <h2 className="text-3xl font-bold text-gray-800">{user.name}</h2>
               {user.age && <p className="text-gray-600 text-lg mt-1">✨ {user.age} years old ✨</p>}
+              {user.badge && (
+                <div className="mt-3 inline-block">
+                  <span className="bg-gradient-to-r from-pink-500 to-red-500 text-white px-4 py-2 rounded-full text-sm font-bold shadow-lg border-2 border-white">
+                    🏆 {user.badge}
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="mb-6 p-4 bg-pink-50 rounded-xl">

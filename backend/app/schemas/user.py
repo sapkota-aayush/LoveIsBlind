@@ -10,6 +10,7 @@ class UserBase(BaseModel):
     red_flag: str
     picture: Optional[str] = None
     photos: Optional[List[str]] = None
+    badge: Optional[str] = None
 
 class UserCreate(UserBase):
     password: str

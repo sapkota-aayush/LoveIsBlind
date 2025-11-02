@@ -2,11 +2,39 @@
 Seed demo users with fun red flags for testing
 Run: python seed_demo_users.py
 """
+import requests
+import random
 from app.core.database import SessionLocal
 from app.models.user import User
 from passlib.context import CryptContext
 
 pwd_context = CryptContext(schemes=["bcrypt"])
+
+available_badges = [
+    "Certified Clown™",
+    "Master Male Manipulator",
+    "Delulu Since 2016",
+    "Therapist's Nightmare",
+    "Drama Magnet",
+    "Hot Mess Express"
+]
+
+def get_profile_picture(gender=None):
+    """Fetch a random profile picture from Random User Generator API"""
+    try:
+        url = "https://randomuser.me/api/?noinfo"
+        if gender:
+            url += f"&gender={gender}"
+        
+        response = requests.get(url, timeout=5)
+        if response.status_code == 200:
+            data = response.json()
+            return data['results'][0]['picture']['large']
+    except Exception as e:
+        print(f"Warning: Could not fetch profile picture: {e}")
+    
+    # Fallback: return None if API fails
+    return None
 
 demo_users = [
     {
@@ -176,14 +204,43 @@ def seed_demo_users():
     try:
         print("Seeding demo users...")
         
-        for user_data in demo_users:
+        created_count = 0
+        updated_count = 0
+        
+        for i, user_data in enumerate(demo_users):
             # Check if user already exists
             existing = db.query(User).filter(User.email == user_data["email"]).first()
+            
+            # Fetch a random profile picture (alternate between genders for variety)
+            gender = "male" if i % 2 == 0 else "female"
+            profile_picture = get_profile_picture(gender)
+            
             if existing:
-                print(f"User {user_data['email']} already exists, skipping...")
+                # Update existing user with profile picture and badge if missing
+                updated = False
+                if not existing.picture and profile_picture:
+                    existing.picture = profile_picture
+                    updated = True
+                if not existing.badge:
+                    existing.badge = random.choice(available_badges) if available_badges else None
+                    updated = True
+                
+                if updated:
+                    updated_count += 1
+                    status_parts = []
+                    if not existing.picture and profile_picture:
+                        status_parts.append("picture")
+                    if not existing.badge:
+                        status_parts.append("badge")
+                    print(f"Updated user: {user_data['name']} ({user_data['email']}) ✓ Added {', '.join(status_parts)}")
+                else:
+                    print(f"User {user_data['email']} already exists with picture and badge, skipping...")
                 continue
             
-            # Create user
+            # Assign a random badge
+            badge = random.choice(available_badges) if available_badges else None
+            
+            # Create new user
             hashed_password = pwd_context.hash(user_data["password"])
             user = User(
                 email=user_data["email"],
@@ -193,12 +250,18 @@ def seed_demo_users():
                 bio=user_data["bio"],
                 red_flag=user_data["red_flag"],
                 photos=[],
+                picture=profile_picture,
+                badge=badge,
             )
             db.add(user)
-            print(f"Created user: {user_data['name']} ({user_data['email']})")
+            created_count += 1
+            picture_status = "✓" if profile_picture else "✗"
+            print(f"Created user: {user_data['name']} ({user_data['email']}) {picture_status} Picture: {picture_status}")
         
         db.commit()
-        print(f"\n✅ Successfully seeded {len(demo_users)} demo users!")
+        print(f"\n✅ Seeding complete!")
+        print(f"   Created: {created_count} new users")
+        print(f"   Updated: {updated_count} existing users with pictures")
         print("\nDemo login credentials:")
         print("Email: alex@demo.com (or any user email)")
         print("Password: demo123")

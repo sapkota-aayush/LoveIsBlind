@@ -7,6 +7,7 @@ export interface User {
   red_flag: string;
   picture?: string;
   photos?: string[];
+  badge?: string;
   created_at: string;
   liked_you?: boolean; // True if this user already liked you
 }
